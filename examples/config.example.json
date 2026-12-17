@@ -1,0 +1,89 @@
+{
+  "jenkins": {
+    "default": {
+      "url": "https://jenkins.example.com",
+      "username": "deploy-user",
+      "password": "your-jenkins-api-token",
+      "timeout_s": 900,
+      "poll_interval_s": 5,
+      "use_proxy": false
+    }
+  },
+  "k8s_clusters": {
+    "prod-k8s": {
+      "kubeconfig": "~/.config/auto-deploy/kubeconfigs/prod-cluster.yaml",
+      "context": "prod-cluster-context",
+      "default_namespace": "app-ns",
+      "use_proxy": false
+    }
+  },
+  "ssh_servers": {
+    "prod-vm": {
+      "host": "192.0.2.10",
+      "port": 22,
+      "username": "deploy",
+      "password": "",
+      "key_path": "~/.ssh/id_ed25519"
+    }
+  },
+  "services": {
+    "my-order-service": {
+      "jenkins_instance": "default",
+      "jenkins_job": "prod-my-order-service",
+      "default_params": {
+        "TARGET_ARCH": "amd"
+      },
+      "default_target": "k8s-prod",
+      "targets": {
+        "k8s-prod": {
+          "type": "k8s",
+          "cluster": "prod-k8s",
+          "namespace": "app-ns",
+          "kind": "deployment",
+          "workload": "my-order-service",
+          "container": "app",
+          "rollout_timeout_s": 300
+        },
+        "vm-compose": {
+          "type": "ssh",
+          "server": "prod-vm",
+          "mode": "compose",
+          "workdir": "/opt/apps/order-service",
+          "compose_service": "order-service",
+          "env_file": ".env",
+          "env_key": "ORDER_IMAGE"
+        },
+        "vm-script": {
+          "type": "ssh",
+          "server": "prod-vm",
+          "mode": "script",
+          "script": "/opt/deploy/update.sh",
+          "args": "my-order-service {image}"
+        },
+        "vm-docker-run": {
+          "type": "ssh",
+          "server": "prod-vm",
+          "mode": "docker-run",
+          "container": "my-order-service",
+          "run_cmd": "docker run -d --name {name} --restart=always -p 8080:8080 -e SPRING_PROFILES_ACTIVE=prod {image}"
+        },
+        "vm-remote-k8s": {
+          "type": "ssh",
+          "server": "prod-vm",
+          "mode": "remote-kubectl",
+          "namespace": "app-ns",
+          "kind": "statefulset",
+          "workload": "my-order-service",
+          "container": "app",
+          "rollout_timeout_s": 300
+        },
+        "vm-cmd": {
+          "type": "ssh",
+          "server": "prod-vm",
+          "mode": "cmd",
+          "cmd_template": "echo Deploying {image} && /usr/local/bin/deploy-ctl update {image}"
+        }
+      }
+    }
+  }
+}

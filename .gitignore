@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.env
+config.json
+kubeconfigs/
+*.kubeconfig
+*.pem
+*.key
+.DS_Store
+Thumbs.db
